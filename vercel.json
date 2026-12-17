@@ -1,0 +1,12 @@
+{
+  "name": "zerox-api-server",
+  "version": "1.0.0",
+  "description": "ZeroX Api Lua Whitelist & Keyless Loader Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

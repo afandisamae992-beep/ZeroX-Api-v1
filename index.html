@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroX Api — Lua Whitelist & Loader Studio v4</title>
+  <style>
+    :root {
+      /* สัดส่วนสีดำเป็นหลัก สีขาวเป็นตัวอักษร/เส้นขอบ/ไฮไลต์ */
+      --bg: #080808;
+      --surface: #111111;
+      --surface-2: #1a1a1a;
+      --surface-3: #242424;
+      --ink: #ffffff;
+      --muted: #b3b3b3;
+      --border: #ffffff;
+      --border-dim: #404040;
+      --pixel-shadow: 4px 4px 0px #ffffff;
+      --pixel-shadow-sm: 2px 2px 0px #ffffff;
+      /* ฟอนต์ตัวอักษรปกติตามคำขอ */
+      --font-sans: "Noto Sans Thai", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    code {
+      background: var(--surface-2);
+      border: 1px solid var(--border-dim);
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      color: var(--ink);
+    }
+
+    /* Pixel UI Panels & Buttons (Dark-first) */
+    .px-panel {
+      background: var(--surface);
+      border: 3px solid var(--border);
+      box-shadow: var(--pixel-shadow);
+      position: relative;
+    }
+
+    .px-panel-soft {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      box-shadow: var(--pixel-shadow-sm);
+    }
+
+    .px-btn {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 14px;
+      border: 2px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      box-shadow: var(--pixel-shadow-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.06s steps(2), background 0.12s, color 0.12s;
+      user-select: none;
+    }
+
+    .px-btn:hover {
+      background: var(--surface-3);
+    }
+
+    .px-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .px-btn-light {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .px-btn-light:hover {
+      background: #e5e5e5;
+    }
+
+    .px-btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .px-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .px-badge-light {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Pixel Corner Decoration */
+    .px-corner-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    .px-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--ink);
+      display: inline-block;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg);
+      border-bottom: 3px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-px-icon {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      background: var(--bg);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      padding: 3px;
+      box-shadow: var(--pixel-shadow-sm);
+    }
+
+    .brand-px-icon span {
+      background: var(--ink);
+      display: block;
+    }
+
+    .brand-px-icon span.off {
+      background: transparent;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-tab.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1160px;
+      margin: 24px auto;
+      padding: 0 16px 56px;
+    }
+
+    /* Auth Card */
+    .auth-wrapper {
+      max-width: 520px;
+      margin: 28px auto;
+      padding: 24px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    /* Forms */
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .px-input, .px-textarea, .px-select {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .px-input::placeholder, .px-textarea::placeholder {
+      color: #737373;
+    }
+
+    .px-input:focus, .px-textarea:focus, .px-select:focus {
+      background: var(--surface-2);
+      box-shadow: var(--pixel-shadow-sm);
+    }
+
+    .px-textarea {
+      min-height: 210px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .code-box {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      background: var(--bg);
+      color: var(--ink);
+      border: 2px solid var(--border);
+      padding: 14px;
+      overflow-x: auto;
+      white-space: pre;
+      box-shadow: var(--pixel-shadow-sm);
+    }
+
+    /* Keyless Switch Box */
+    .keyless-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      margin-bottom: 16px;
+    }
+
+    .keyless-toggle {
+      display: inline-flex;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .keyless-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+
+    .keyless-toggle button.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+
+    /* Cover Banner with uploaded image */
+    .cover-banner {
+      margin-bottom: 20px;
+      border: 3px solid var(--border);
+      box-shadow: var(--pixel-shadow);
+      background: #050505;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 14px;
+    }
+    .cover-img-wrap {
+      border: 2px solid var(--border);
+      background: #000000;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cover-img-wrap img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: contain;
+      display: block;
+    }
+    @media (max-width: 720px) {
+      .cover-banner {
+        grid-template-columns: 1fr;
+      }
+      .cover-img-wrap img {
+        max-height: 190px;
+      }
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .project-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .project-item {
+      padding: 16px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      box-shadow: var(--pixel-shadow-sm);
+    }
+
+    .project-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .project-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 60;
+      background: var(--ink);
+      color: var(--bg);
+      border: 3px solid var(--border);
+      box-shadow: var(--pixel-shadow);
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: none;
+      max-width: 360px;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .helper-text {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .keyless-box {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-px-icon" aria-hidden="true">
+          <span></span><span class="off"></span><span></span>
+          <span class="off"></span><span></span><span class="off"></span>
+          <span></span><span class="off"></span><span></span>
+        </div>
+        <span>ZeroX Api</span>
+        <span class="px-badge">DARK PIXEL UI</span>
+      </div>
+
+      <div id="userControls" class="nav-group hidden">
+        <button class="px-btn px-btn-sm nav-tab active" data-tab="create" onclick="switchTab('create')">สร้างสคริปต์</button>
+        <button class="px-btn px-btn-sm nav-tab" data-tab="projects" onclick="switchTab('projects')">โปรเจกต์ทั้งหมด</button>
+        <span class="px-corner-tag">
+          <span class="px-dot"></span>
+          <span id="navDisplayName">-</span>
+          <span id="navRoleBadge" class="px-badge px-badge-light" style="padding:1px 6px;font-size:11px;">USER</span>
+        </span>
+        <button class="px-btn px-btn-sm" onclick="logout()">ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- COVER BANNER -->
+    <section class="cover-banner" aria-label="ZeroX Cover">
+      <div class="cover-img-wrap">
+        <img id="coverImage" src="image_ff635b.jpg" alt="ZeroX Cover" onerror="this.style.display='none'; document.getElementById('coverFallback').style.display='block';" />
+        <div id="coverFallback" style="display:none;padding:18px 10px;text-align:center;font-weight:800;font-size:18px;letter-spacing:0.06em;">
+          ZEROX
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;">
+          <span class="px-corner-tag"><span class="px-dot"></span> ZEROX API COVER</span>
+          <span class="px-badge">UNIVERSAL EXECUTOR LOADER</span>
+        </div>
+        <h2 style="margin:0 0 6px;font-size:20px;">ZeroX Api — Universal Lua Loader &amp; Keyless Manager</h2>
+        <p class="helper-text" style="margin:0;">
+          หากเปิดไฟล์ HTML ในเครื่องและไม่เห็นรูปปก ให้วางไฟล์ <code>image_ff635b.jpg</code> ไว้โฟลเดอร์เดียวกับไฟล์ HTML นี้ (หรือเลือกไฟล์รูปใหม่ได้ในหน้าแก้ไข/ตั้งค่า)
+        </p>
+      </div>
+    </section>
+
+    <!-- AUTH SECTION -->
+    <section id="authSection" class="px-panel auth-wrapper">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="px-corner-tag"><span class="px-dot"></span> ZEROX API ACCESS</span>
+        <span class="px-badge">ดำหลัก • ขาวพิกเซล</span>
+      </div>
+
+      <h1 style="margin:6px 0 6px;font-size:24px;">เข้าสู่ระบบ / สมัครใช้งาน ZeroX Api</h1>
+      <p class="helper-text" style="margin-top:0;margin-bottom:16px;">
+        สมัครด้วยอีเมล ตั้งชื่อที่แสดงในเว็บ และรหัสผ่าน โปรเจกต์ของแต่ละบัญชีจะแยกกันชัดเจน คนอื่นไม่เห็นโปรเจกต์ของเรา
+      </p>
+
+      <div class="auth-tabs">
+        <button id="tabLoginBtn" class="px-btn px-btn-light" onclick="setAuthMode('login')">เข้าสู่ระบบ</button>
+        <button id="tabRegisterBtn" class="px-btn" onclick="setAuthMode('register')">สมัครด้วยอีเมล</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="loginIdentifier">อีเมล หรือ ชื่อที่แสดงในเว็บ (เช่น ZeroX)</label>
+          <input id="loginIdentifier" class="px-input" type="text" placeholder="กรอกอีเมล หรือ ZeroX" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">รหัสบัญชี</label>
+          <input id="loginPassword" class="px-input" type="password" placeholder="กรอกรหัสบัญชี" required />
+        </div>
+        <button type="submit" class="px-btn px-btn-light" style="width:100%;">เข้าสู่ระบบ</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label for="regEmail">อีเมล</label>
+          <input id="regEmail" class="px-input" type="email" placeholder="name@example.com" required />
+        </div>
+        <div class="field">
+          <label for="regDisplayName">ชื่อที่แสดงในเว็บ</label>
+          <input id="regDisplayName" class="px-input" type="text" placeholder="ตั้งชื่อที่แสดงในเว็บ" maxlength="28" required />
+        </div>
+        <div class="field">
+          <label for="regPassword">รหัสบัญชี</label>
+          <input id="regPassword" class="px-input" type="password" placeholder="ตั้งรหัสบัญชี (อย่างน้อย 4 ตัวอักษร)" minlength="4" required />
+        </div>
+        <button type="submit" class="px-btn px-btn-light" style="width:100%;">สมัครสมาชิกและเข้าใช้งาน</button>
+      </form>
+
+      <div class="px-panel-soft" style="margin-top:18px;padding:12px;font-size:12.5px;">
+        <strong>บัญชีแอดมินเริ่มต้น:</strong> ชื่อ <code>ZeroX</code> • รหัส <code>081461</code> (สร้างโปรเจกต์ได้เหมือนสมาชิกปกติ และดูโปรเจกต์ของทุกคนได้)
+      </div>
+    </section>
+
+    <!-- APP SECTION -->
+    <section id="appSection" class="hidden">
+
+      <!-- TAB 1: CREATE SCRIPT -->
+      <div id="tab-create" class="grid-2">
+        <div class="px-panel" style="padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span class="px-corner-tag"><span class="px-dot"></span> CREATE LUA SCRIPT</span>
+            <span class="px-badge">LOADER READY</span>
+          </div>
+
+          <h2 style="margin:0 0 14px;font-size:20px;">สร้างโปรเจกต์สคริปต์ใหม่</h2>
+
+          <form id="createProjectForm" onsubmit="handleCreateProject(event)">
+            <div class="field">
+              <label for="scriptName">ชื่อสคริปต์</label>
+              <input id="scriptName" class="px-input" type="text" placeholder="เช่น ZeroX Hub V1" required />
+            </div>
+
+            <div class="keyless-box">
+              <div>
+                <div style="font-weight:700;font-size:14px;">โหมด Keyless</div>
+                <div class="helper-text" style="margin:2px 0 0;" id="keylessDesc">
+                  เปิด Keyless: รันสคริปต์แล้วเปิด UI หลักทันทีโดยไม่ต้องใส่คีย์
+                </div>
+              </div>
+              <div class="keyless-toggle" role="group" aria-label="เลือกโหมด Keyless">
+                <button type="button" id="btnKeylessOn" class="active" onclick="setCreateKeyless(true)">Keyless (ไม่ต้องใช้คีย์)</button>
+                <button type="button" id="btnKeylessOff" onclick="setCreateKeyless(false)">ต้องใส่คีย์</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="scriptSource">ซอร์สโค้ด Lua (โค้ดหลักของสคริปต์)</label>
+              <textarea id="scriptSource" class="px-textarea" placeholder="-- ใส่โค้ดหลักของสคริปต์ Lua ที่นี่&#10;print('Hello from ZeroX Main UI!')" required></textarea>
+            </div>
+
+            <button type="submit" class="px-btn px-btn-light" style="width:100%;">สร้างโปรเจกต์ &amp; สร้างลิงก์ Loader</button>
+          </form>
+        </div>
+
+        <div class="px-panel" style="padding:20px;">
+          <span class="px-corner-tag"><span class="px-dot"></span> MINI LOADER PREVIEW</span>
+          <h3 style="margin:10px 0 6px;font-size:18px;">สคริปต์ไวลิสต์แบบย่อ (Loader)</h3>
+          <p class="helper-text" style="margin:0 0 12px;">
+            เมื่อสร้างโปรเจกต์แล้ว จะได้สคริปต์โหลดเดอร์แบบย่อที่เชื่อมกับ API ของคุณ
+          </p>
+
+          <div id="latestLoaderBox" class="px-panel-soft" style="padding:14px;font-size:13px;color:var(--muted);">
+            ยังไม่มีโปรเจกต์ที่เพิ่งสร้างในรอบนี้ — กรอกฟอร์มด้านซ้ายเพื่อสร้างโปรเจกต์แรกของคุณได้เลย
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ALL PROJECTS -->
+      <div id="tab-projects" class="hidden">
+        <div class="px-panel" style="padding:20px;">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+            <div>
+              <span class="px-corner-tag"><span class="px-dot"></span> PROJECTS VAULT</span>
+              <h2 id="projectsHeading" style="margin:8px 0 2px;font-size:21px;">โปรเจกต์ทั้งหมด</h2>
+              <p id="projectsSubtext" class="helper-text" style="margin:0;"></p>
+            </div>
+            <button class="px-btn px-btn-light" onclick="switchTab('create')">+ สร้างสคริปต์ใหม่</button>
+          </div>
+
+          <div id="projectsList" class="project-list"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- EDIT / MANAGE PROJECT MODAL -->
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
+    <div class="px-panel modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="px-corner-tag"><span class="px-dot"></span> UPDATE PROJECT</span>
+        <button class="px-btn px-btn-sm" onclick="closeEditModal()">ปิด [X]</button>
+      </div>
+
+      <h3 style="margin:0 0 12px;font-size:19px;">จัดการและอัปเดตโปรเจกต์</h3>
+
+      <form id="editProjectForm" onsubmit="handleSaveEdit(event)">
+        <input type="hidden" id="editProjectId" />
+
+        <div class="field">
+          <label for="editScriptName">ชื่อสคริปต์</label>
+          <input id="editScriptName" class="px-input" type="text" required />
+        </div>
+
+        <div class="keyless-box">
+          <div>
+            <div style="font-weight:700;font-size:14px;">โหมด Keyless</div>
+            <div class="helper-text" style="margin:2px 0 0;" id="editKeylessDesc"></div>
+          </div>
+          <div class="keyless-toggle">
+            <button type="button" id="editBtnKeylessOn" onclick="setEditKeyless(true)">Keyless</button>
+            <button type="button" id="editBtnKeylessOff" onclick="setEditKeyless(false)">ต้องใส่คีย์</button>
+          </div>
+        </div>
+
+        <div id="editKeyField" class="field">
+          <label for="editAccessKey">คีย์สำหรับโหมดต้องใส่คีย์</label>
+          <input id="editAccessKey" class="px-input" type="text" placeholder="เช่น ZEROX-KEY-2026" />
+        </div>
+
+        <div class="field">
+          <label for="editScriptSource">อัปเดตซอร์สโค้ด Lua</label>
+          <textarea id="editScriptSource" class="px-textarea" required></textarea>
+        </div>
+
+        <div class="actions-row">
+          <button type="submit" class="px-btn px-btn-light">บันทึกการอัปเดต</button>
+          <button type="button" class="px-btn" onclick="closeEditModal()">ยกเลิก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- SIMULATE / LOADER MODAL -->
+  <div id="simModal" class="modal-backdrop" onclick="if(event.target===this) closeSimModal()">
+    <div class="px-panel modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span class="px-corner-tag"><span class="px-dot"></span> LOADER &amp; RUNTIME SIMULATOR</span>
+        <button class="px-btn px-btn-sm" onclick="closeSimModal()">ปิด [X]</button>
+      </div>
+
+      <h3 id="simProjectTitle" style="margin:0 0 8px;font-size:19px;"></h3>
+      <p id="simProjectMeta" class="helper-text" style="margin:0 0 12px;"></p>
+
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;">สคริปต์ไวลิสต์แบบย่อ (Loader):</div>
+      <div id="simLoaderCode" class="code-box" style="margin-bottom:10px;"></div>
+      <div class="actions-row" style="margin-bottom:16px;">
+        <button class="px-btn px-btn-sm px-btn-light" onclick="copyText(document.getElementById('simLoaderCode').textContent)">คัดลอก Loader</button>
+      </div>
+
+      <div class="px-panel-soft" style="padding:14px;">
+        <div style="font-weight:700;font-size:14px;margin-bottom:8px;">จำลองการรันสคริปต์</div>
+        <div id="simKeyInputWrap" class="field">
+          <label for="simInputKey">กรอกคีย์เพื่อทดสอบการเข้า UI หลัก</label>
+          <input id="simInputKey" class="px-input" type="text" placeholder="ใส่คีย์ที่ตั้งไว้..." />
+        </div>
+        <button class="px-btn px-btn-light" onclick="runSimulation()">รันสคริปต์ตอนนี้</button>
+        <div id="simResultBox" class="code-box hidden" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      USERS: "zerox_api_users_v1",
+      PROJECTS: "zerox_api_projects_v1",
+      SESSION: "zerox_api_session_v1",
+    };
+
+    const ADMIN_SEED = {
+      id: "admin_zerox",
+      email: "admin@zerox-api.local",
+      displayName: "ZeroX",
+      password: hashSimple("081461"),
+      role: "admin",
+    };
+
+    let createKeylessState = true;
+    let editKeylessState = true;
+    let activeSimProjectId = null;
+
+    function hashSimple(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return "zx_" + (h >>> 0).toString(16);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("คัดลอกไปยังคลิปบอร์ดแล้ว");
+      }).catch(() => {
+        showToast("คัดลอกไม่สำเร็จ");
+      });
+    }
+
+    function loadUsers() {
+      const raw = localStorage.getItem(STORAGE_KEYS.USERS);
+      let users = [];
+      if (raw) {
+        try { users = JSON.parse(raw); } catch { users = []; }
+      }
+      if (!users.some(u => u.displayName.toLowerCase() === "zerox" || u.role === "admin")) {
+        users.unshift(ADMIN_SEED);
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      }
+      return users;
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
+    function loadProjects() {
+      const raw = localStorage.getItem(STORAGE_KEYS.PROJECTS);
+      if (!raw) return [];
+      try { return JSON.parse(raw); } catch { return []; }
+    }
+
+    function saveProjects(projects) {
+      localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
+    }
+
+    function getCurrentUser() {
+      const raw = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+      if (!raw) return null;
+      try { return JSON.parse(raw); } catch { return null; }
+    }
+
+    function setCurrentUser(user) {
+      if (user) {
+        sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({
+          id: user.id,
+          email: user.email,
+          displayName: user.displayName,
+          role: user.role || "user",
+        }));
+      } else {
+        sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+      }
+    }
+
+    function setAuthMode(mode) {
+      const isLogin = mode === "login";
+      document.getElementById("tabLoginBtn").classList.toggle("px-btn-light", isLogin);
+      document.getElementById("tabRegisterBtn").classList.toggle("px-btn-light", !isLogin);
+      document.getElementById("loginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("registerForm").classList.toggle("hidden", isLogin);
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const identifier = document.getElementById("loginIdentifier").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const users = loadUsers();
+
+      // ตรวจสอบบัญชีแอดมิน ZeroX / 081461
+      if (identifier === "ZeroX" && password === "081461") {
+        setCurrentUser(ADMIN_SEED);
+        showToast("เข้าสู่ระบบบัญชีแอดมิน ZeroX สำเร็จ");
+        renderApp();
+        return;
+      }
+
+      const found = users.find(u =>
+        u.email.toLowerCase() === identifier.toLowerCase() ||
+        u.displayName.toLowerCase() === identifier.toLowerCase()
+      );
+
+      if (!found || found.password !== hashSimple(password)) {
+        showToast("อีเมล/ชื่อที่แสดง หรือรหัสบัญชีไม่ถูกต้อง");
+        return;
+      }
+
+      setCurrentUser(found);
+      showToast("ยินดีต้อนรับ " + found.displayName);
+      renderApp();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const email = document.getElementById("regEmail").value.trim().toLowerCase();
+      const displayName = document.getElementById("regDisplayName").value.trim();
+      const password = document.getElementById("regPassword").value;
+
+      if (displayName.toLowerCase() === "zerox") {
+        showToast("ชื่อที่แสดงนี้สงวนไว้สำหรับแอดมิน");
+        return;
+      }
+
+      const users = loadUsers();
+      if (users.some(u => u.email === email)) {
+        showToast("อีเมลนี้ถูกใช้งานแล้ว");
+        return;
+      }
+      if (users.some(u => u.displayName.toLowerCase() === displayName.toLowerCase())) {
+        showToast("ชื่อที่แสดงในเว็บนี้ถูกใช้งานแล้ว");
+        return;
+      }
+
+      const newUser = {
+        id: "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        email,
+        displayName,
+        password: hashSimple(password),
+        role: "user",
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      setCurrentUser(newUser);
+      showToast("สมัครสมาชิกสำเร็จ ยินดีต้อนรับ " + displayName);
+      renderApp();
+    }
+
+    function logout() {
+      setCurrentUser(null);
+      document.getElementById("loginForm").reset();
+      document.getElementById("registerForm").reset();
+      renderApp();
+      showToast("ออกจากระบบแล้ว");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.getElementById("tab-create").classList.toggle("hidden", tabName !== "create");
+      document.getElementById("tab-projects").classList.toggle("hidden", tabName !== "projects");
+      if (tabName === "projects") {
+        renderProjectsList();
+      }
+    }
+
+    function setCreateKeyless(val) {
+      createKeylessState = Boolean(val);
+      document.getElementById("btnKeylessOn").classList.toggle("active", createKeylessState);
+      document.getElementById("btnKeylessOff").classList.toggle("active", !createKeylessState);
+      document.getElementById("keylessDesc").textContent = createKeylessState
+        ? "เปิด Keyless: รันสคริปต์แล้วเปิด UI หลักทันทีโดยไม่ต้องใส่คีย์"
+        : "ปิด Keyless: ผู้ใช้ต้องกรอกคีย์ที่ถูกต้องก่อนจึงจะเปิด UI หลัก";
+    }
+
+
+    function buildLoaderSnippet(project) {
+      const baseOrigin = (window.location && window.location.protocol && window.location.protocol.startsWith("http"))
+        ? window.location.origin
+        : "https://api.zerox-runtime.local";
+      const rawUrl = `${baseOrigin}/v1/loader/${encodeURIComponent(project.token)}.lua?sig=${encodeURIComponent(project.sig)}`;
+      // Universal Executor Loader: รองรับทั้ง game:HttpGet และฟังก์ชัน request ของตัวรันหลากหลายประเภท
+      return [
+        `local u = ${JSON.stringify(rawUrl)}`,
+        `local req = (type(request)=="function" and request) or (type(http_request)=="function" and http_request) or (type(http)=="table" and type(http.request)=="function" and http.request) or (type(syn)=="table" and type(syn.request)=="function" and syn.request)`,
+        `local src`,
+        `if req then local ok, r = pcall(req, {Url = u, Method = "GET"}); if ok and type(r)=="table" and type(r.Body)=="string" and #r.Body > 0 then src = r.Body end end`,
+        `if not src then local ok, g = pcall(function() return game:HttpGet(u) end); if ok and type(g)=="string" and #g > 0 then src = g end end`,
+        `assert(type(src)=="string" and #src > 0, "[ZeroX Api] Loader fetch failed")`,
+        `local fn, err = loadstring(src)`,
+        `assert(type(fn)=="function", "[ZeroX Api] Compile error: " .. tostring(err))`,
+        `return fn()`
+      ].join("\n");
+    }
+
+    function handleCreateProject(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const name = document.getElementById("scriptName").value.trim();
+      const sourceCode = document.getElementById("scriptSource").value;
+
+      if (!name || !sourceCode.trim()) {
+        showToast("กรุณากรอกชื่อสคริปต์และซอร์สโค้ด");
+        return;
+      }
+
+      const token = "zx_" + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+      const sig = hashSimple(token + ":" + user.id + ":" + Date.now());
+      const defaultKey = "ZX-" + Math.random().toString(36).toUpperCase().slice(2, 8);
+
+      const project = {
+        id: "prj_" + Date.now(),
+        ownerId: user.id,
+        ownerName: user.displayName,
+        ownerEmail: user.email,
+        name,
+        keyless: createKeylessState,
+        accessKey: defaultKey,
+        sourceCode,
+        token,
+        sig,
+        updatedAt: new Date().toLocaleString("th-TH"),
+      };
+
+      const projects = loadProjects();
+      projects.unshift(project);
+      saveProjects(projects);
+
+      const loader = buildLoaderSnippet(project);
+      document.getElementById("latestLoaderBox").innerHTML = `
+        <div style="margin-bottom:8px;color:var(--ink);font-weight:700;">
+          สร้าง "${escapeHtml(project.name)}" สำเร็จ (${project.keyless ? "Keyless: เปิด UI หลักทันที" : "ต้องใส่คีย์: " + escapeHtml(project.accessKey)})
+        </div>
+        <div class="code-box" style="margin-bottom:10px;">${escapeHtml(loader)}</div>
+        <div class="actions-row">
+          <button class="px-btn px-btn-sm px-btn-light" onclick="copyText(${JSON.stringify(loader)})">คัดลอกลิงก์ Loader</button>
+          <button class="px-btn px-btn-sm" onclick="switchTab('projects')">ไปที่โปรเจกต์ทั้งหมด</button>
+        </div>
+      `;
+
+      document.getElementById("createProjectForm").reset();
+      setCreateKeyless(true);
+      showToast("สร้างโปรเจกต์สคริปต์เรียบร้อยแล้ว");
+    }
+
+    function renderProjectsList() {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const isAdmin = user.role === "admin" || user.displayName === "ZeroX";
+      const allProjects = loadProjects();
+      const visibleProjects = isAdmin
+        ? allProjects
+        : allProjects.filter(p => p.ownerId === user.id);
+
+      document.getElementById("projectsHeading").textContent = isAdmin
+        ? "โปรเจกต์ทั้งหมด (โหมดแอดมิน ZeroX — เห็นโปรเจกต์ทุกคน)"
+        : "โปรเจกต์ทั้งหมดของฉัน";
+
+      document.getElementById("projectsSubtext").textContent = isAdmin
+        ? `พบทั้งหมด ${visibleProjects.length} โปรเจกต์จากทุกบัญชีในระบบ`
+        : `บัญชี ${user.displayName} มี ${visibleProjects.length} โปรเจกต์ (บัญชีอื่นจะไม่เห็นโปรเจกต์ของคุณ)`;
+
+      const listEl = document.getElementById("projectsList");
+      if (visibleProjects.length === 0) {
+        listEl.innerHTML = `
+          <div class="px-panel-soft" style="padding:18px;text-align:center;">
+            <div style="font-weight:700;margin-bottom:6px;">ยังไม่มีโปรเจกต์ในรายการนี้</div>
+            <div class="helper-text" style="margin-bottom:12px;">กด "สร้างสคริปต์ใหม่" เพื่อเริ่มสร้างโปรเจกต์แรกของคุณ</div>
+            <button class="px-btn px-btn-light" onclick="switchTab('create')">+ สร้างสคริปต์ใหม่</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = visibleProjects.map(p => {
+        const loader = buildLoaderSnippet(p);
+        return `
+          <div class="project-item">
+            <div class="project-top">
+              <h3 class="project-title">${escapeHtml(p.name)}</h3>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="px-badge ${p.keyless ? "px-badge-light" : ""}">
+                  ${p.keyless ? "KEYLESS (รันเข้า UI หลักทันที)" : "REQUIRE KEY"}
+                </span>
+                ${isAdmin ? `<span class="px-badge">ผู้สร้าง: ${escapeHtml(p.ownerName)}</span>` : ""}
+              </div>
+            </div>
+
+            <div class="meta-row">
+              <span>อัปเดตล่าสุด: ${escapeHtml(p.updatedAt)}</span>
+              ${!p.keyless ? `<span>คีย์ปัจจุบัน: <strong>${escapeHtml(p.accessKey)}</strong></span>` : ""}
+            </div>
+
+            <div class="code-box" style="margin-bottom:10px;">${escapeHtml(loader)}</div>
+
+            <div class="actions-row">
+              <button class="px-btn px-btn-sm px-btn-light" onclick="copyText(${JSON.stringify(loader)})">คัดลอก Loader</button>
+              <button class="px-btn px-btn-sm" onclick="toggleQuickKeyless('${p.id}')">
+                ${p.keyless ? "เปลี่ยนเป็นต้องใส่คีย์" : "เปิดปุ่ม Keyless"}
+              </button>
+              <button class="px-btn px-btn-sm" onclick="openEditModal('${p.id}')">อัปเดตซอสโค้ด / ตั้งค่า</button>
+              <button class="px-btn px-btn-sm" onclick="openSimModal('${p.id}')">จำลองรัน</button>
+              <button class="px-btn px-btn-sm" onclick="deleteProject('${p.id}')">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleQuickKeyless(projectId) {
+      const projects = loadProjects();
+      const idx = projects.findIndex(p => p.id === projectId);
+      if (idx === -1) return;
+      projects[idx].keyless = !projects[idx].keyless;
+      projects[idx].updatedAt = new Date().toLocaleString("th-TH");
+      saveProjects(projects);
+      renderProjectsList();
+      showToast(projects[idx].keyless ? "เปิดโหมด Keyless แล้ว" : "เปลี่ยนเป็นโหมดต้องใส่คีย์แล้ว");
+    }
+
+    function setEditKeyless(val) {
+      editKeylessState = Boolean(val);
+      document.getElementById("editBtnKeylessOn").classList.toggle("active", editKeylessState);
+      document.getElementById("editBtnKeylessOff").classList.toggle("active", !editKeylessState);
+      document.getElementById("editKeylessDesc").textContent = editKeylessState
+        ? "เปิด Keyless: รันแล้วเข้า UI หลักทันทีไม่ต้องใช้คีย์"
+        : "ปิด Keyless: ต้องใส่คีย์ก่อนเข้า UI หลัก";
+      document.getElementById("editKeyField").classList.toggle("hidden", editKeylessState);
+    }
+
+    function openEditModal(projectId) {
+      const projects = loadProjects();
+      const p = projects.find(item => item.id === projectId);
+      if (!p) return;
+
+      document.getElementById("editProjectId").value = p.id;
+      document.getElementById("editScriptName").value = p.name;
+      document.getElementById("editAccessKey").value = p.accessKey || "";
+      document.getElementById("editScriptSource").value = p.sourceCode;
+      setEditKeyless(Boolean(p.keyless));
+
+      document.getElementById("editModal").classList.add("open");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.remove("open");
+    }
+
+    function handleSaveEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById("editProjectId").value;
+      const projects = loadProjects();
+      const idx = projects.findIndex(p => p.id === id);
+      if (idx === -1) return;
+
+      projects[idx].name = document.getElementById("editScriptName").value.trim();
+      projects[idx].keyless = editKeylessState;
+      projects[idx].accessKey = document.getElementById("editAccessKey").value.trim() || projects[idx].accessKey;
+      projects[idx].sourceCode = document.getElementById("editScriptSource").value;
+      projects[idx].updatedAt = new Date().toLocaleString("th-TH");
+
+      saveProjects(projects);
+      closeEditModal();
+      renderProjectsList();
+      showToast("อัปเดตโปรเจกต์เรียบร้อยแล้ว");
+    }
+
+    function deleteProject(projectId) {
+      const projects = loadProjects().filter(p => p.id !== projectId);
+      saveProjects(projects);
+      renderProjectsList();
+      showToast("ลบโปรเจกต์แล้ว");
+    }
+
+    function openSimModal(projectId) {
+      const projects = loadProjects();
+      const p = projects.find(item => item.id === projectId);
+      if (!p) return;
+
+      activeSimProjectId = p.id;
+      document.getElementById("simProjectTitle").textContent = "จำลองการรัน: " + p.name;
+      document.getElementById("simProjectMeta").textContent = p.keyless
+        ? "โหมด Keyless เปิดอยู่ — กดรันสคริปต์แล้วเข้า UI หลักทันที"
+        : `โหมดต้องใส่คีย์เปิดอยู่ — คีย์ตัวอย่างคือ "${p.accessKey}"`;
+
+      document.getElementById("simLoaderCode").textContent = buildLoaderSnippet(p);
+      document.getElementById("simKeyInputWrap").classList.toggle("hidden", p.keyless);
+      document.getElementById("simInputKey").value = "";
+      const resBox = document.getElementById("simResultBox");
+      resBox.classList.add("hidden");
+      resBox.textContent = "";
+
+      document.getElementById("simModal").classList.add("open");
+    }
+
+    function closeSimModal() {
+      activeSimProjectId = null;
+      document.getElementById("simModal").classList.remove("open");
+    }
+
+    function runSimulation() {
+      const projects = loadProjects();
+      const p = projects.find(item => item.id === activeSimProjectId);
+      if (!p) return;
+
+      const resBox = document.getElementById("simResultBox");
+      resBox.classList.remove("hidden");
+
+      if (!p.keyless) {
+        const entered = document.getElementById("simInputKey").value.trim();
+        if (!entered || entered !== p.accessKey) {
+          resBox.textContent = "[ZeroX Api] DENIED: คีย์ไม่ถูกต้อง ไม่สามารถเปิด UI หลักได้";
+          return;
+        }
+      }
+
+      resBox.textContent =
+        `[ZeroX Api] GRANTED (${p.keyless ? "KEYLESS MODE" : "KEY VERIFIED"}) -> เปิด UI หลักทันที
+` +
+        `--- เริ่มรันซอร์สโค้ดของ "${p.name}" ---
+` +
+        p.sourceCode;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderApp() {
+      loadUsers();
+      const user = getCurrentUser();
+      const authSection = document.getElementById("authSection");
+      const appSection = document.getElementById("appSection");
+      const userControls = document.getElementById("userControls");
+
+      if (!user) {
+        authSection.classList.remove("hidden");
+        appSection.classList.add("hidden");
+        userControls.classList.add("hidden");
+        return;
+      }
+
+      const isAdmin = user.role === "admin" || user.displayName === "ZeroX";
+      authSection.classList.add("hidden");
+      appSection.classList.remove("hidden");
+      userControls.classList.remove("hidden");
+
+      document.getElementById("navDisplayName").textContent = user.displayName;
+      const badge = document.getElementById("navRoleBadge");
+      badge.textContent = isAdmin ? "ADMIN" : "USER";
+
+      switchTab("create");
+    }
+
+    // เริ่มต้นระบบ
+    renderApp();
+  </script>
+</body>
+</html>
